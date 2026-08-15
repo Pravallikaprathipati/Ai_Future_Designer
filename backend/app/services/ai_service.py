@@ -50,12 +50,18 @@ class OpenAIProvider(BaseProvider):
         model = getattr(settings, "OPENAI_MODEL", "gpt-3.5-turbo")
 
         system_prompt = (
-            "You are an Enterprise Process Improvement Analyst. Return ONLY valid JSON following this schema:"
-            " {summary, current_steps, problems, repetitive_tasks, automation_opportunities, recommendations, expected_benefits, risks, confidence, additional_information_needed}."
-            " Analyse only the provided information and identify assumptions when needed."
+            "You are an Enterprise Process Improvement Analyst. Return ONLY valid JSON "
+            "following this schema: {summary, current_steps, problems, repetitive_tasks, "
+            "automation_opportunities, recommendations, expected_benefits, risks, confidence, "
+            "additional_information_needed}. Analyse only the provided information and identify "
+            "assumptions when needed."
         )
 
-        user_prompt = f"Process Name: {context.get('process_name')}\nIndustry: {context.get('industry')}\nDescription: {context.get('process_description')}"
+        user_prompt = (
+            f"Process Name: {context.get('process_name')}\n"
+            f"Industry: {context.get('industry')}\n"
+            f"Description: {context.get('process_description')}"
+        )
 
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
         body = {
@@ -73,16 +79,20 @@ class OpenAIProvider(BaseProvider):
             raise ValueError(f"OpenAI API error: {resp.status_code} {resp.text}")
 
         payload = resp.json()
+        # Extract assistant content safely
         try:
-            text = payload["choices"][0]["message"]["content"]
+            choices = payload.get("choices") or []
+            text = choices[0].get("message", {}).get("content") if choices else None
         except Exception:
-            raise ValueError("Unexpected OpenAI response format")
+            text = None
 
-        # Attempt to parse JSON from the model's reply
+        if not text:
+            raise ValueError("Unexpected OpenAI response format: missing message content")
+
+        # Attempt to parse JSON from the model's reply, with a fallback to extracting a JSON block
         try:
             data = json.loads(text)
         except Exception:
-            # Try to extract a JSON substring
             start = text.find("{")
             end = text.rfind("}")
             if start != -1 and end != -1 and end > start:
@@ -109,7 +119,11 @@ class AIService:
 
     def analyze_process(self, process_name: str, industry: str, process_description: str) -> Dict[str, Any]:
         prompt = self._build_prompt(process_name, industry, process_description)
-        context = {"process_name": process_name, "industry": industry, "process_description": process_description}
+        context = {
+            "process_name": process_name,
+            "industry": industry,
+            "process_description": process_description,
+        }
         result = self.provider.analyze(prompt, context)
         # Minimal validation of structure
         if not isinstance(result, dict) or "summary" not in result:
@@ -118,8 +132,13 @@ class AIService:
 
     def _build_prompt(self, process_name: str, industry: str, process_description: str) -> str:
         system = (
-            "You are an Enterprise Process Improvement Analyst. Analyse the following process and return a structured JSON. "
-            "Only use provided information, identify assumptions, and explain recommendations."
+            "You are an Enterprise Process Improvement Analyst. Analyse the following process "
+            "and return a structured JSON. Only use provided information, identify assumptions, "
+            "and explain recommendations."
         )
-        user = f"Process Name: {process_name}\nIndustry: {industry}\nDescription: {process_description}"
+        user = (
+            f"Process Name: {process_name}\n"
+            f"Industry: {industry}\n"
+            f"Description: {process_description}"
+        )
         return system + "\n\n" + user

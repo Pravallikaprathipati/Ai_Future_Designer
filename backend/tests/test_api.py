@@ -1,4 +1,3 @@
-import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 
@@ -15,7 +14,18 @@ def test_health():
 def test_analyze_and_history(monkeypatch):
     # Mock the AIService to return deterministic result
     def fake_analyze_process(self, name, industry, desc):
-        return {"summary": "fake", "current_steps": [], "problems": [], "repetitive_tasks": [], "automation_opportunities": [], "recommendations": [], "expected_benefits": [], "risks": [], "confidence": "low", "additional_information_needed": []}
+        return {
+            "summary": "fake",
+            "current_steps": [],
+            "problems": [],
+            "repetitive_tasks": [],
+            "automation_opportunities": [],
+            "recommendations": [],
+            "expected_benefits": [],
+            "risks": [],
+            "confidence": "low",
+            "additional_information_needed": [],
+        }
 
     from app.services.ai_service import AIService
     monkeypatch.setattr(AIService, "analyze_process", fake_analyze_process)
@@ -31,7 +41,8 @@ def test_analyze_and_history(monkeypatch):
             "created_at": "2026-01-01T00:00:00"
         }
 
-    import sys, types
+    import sys
+    import types
     fake_mod = types.ModuleType("app.services.storage")
     fake_mod.save_analysis = fake_save_analysis
     sys.modules["app.services.storage"] = fake_mod

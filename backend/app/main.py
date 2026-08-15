@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+import importlib
+
 
 app = FastAPI(title="AI Future Process Designer")
 
@@ -17,6 +19,13 @@ def on_startup():
 
         logging.warning("DB init skipped on startup: %s", e)
 
-# Import routes after app definition; routes import is lightweight now
-from .api import routes
-app.include_router(routes.router)
+
+# Import routes after app definition; use importlib to avoid relative import edge-cases
+
+try:
+    routes_mod = importlib.import_module("app.api.routes")
+    app.include_router(routes_mod.router)
+except Exception as e:
+    import logging
+
+    logging.warning("Failed to include API routes: %s", e)
