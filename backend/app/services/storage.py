@@ -13,4 +13,5 @@ def save_analysis(db: Session, process_name: str, industry: str, process_descrip
     db.add(obj)
     db.commit()
     db.refresh(obj)
-    return obj
+    # Return a fresh instance loaded from the session to avoid accidental dict-like returns
+    return db.get(Analysis, obj.id)
