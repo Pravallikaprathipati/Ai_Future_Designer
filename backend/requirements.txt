@@ -6,3 +6,4 @@ pydantic>=2.0.0
 python-dotenv==1.0.0
 pytest==7.4.2
 requests==2.31.0
+httpx2>=0.14.0
