@@ -14,12 +14,5 @@ def save_analysis(db: Session, process_name: str, industry: str, process_descrip
     db.add(obj)
     db.commit()
     db.refresh(obj)
-    # Return a simple object with attributes (ensures tests receive an object with `.id`)
-    return SimpleNamespace(
-        id=obj.id,
-        process_name=obj.process_name,
-        industry=obj.industry,
-        process_description=obj.process_description,
-        ai_result=obj.ai_result,
-        created_at=obj.created_at,
-    )
+    # Return the persisted model instance from the session to ensure DB identity
+    return db.get(Analysis, obj.id)
