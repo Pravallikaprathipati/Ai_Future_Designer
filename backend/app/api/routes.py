@@ -17,12 +17,12 @@ def get_db():
         db.close()
 
 
-@router.get("/api/health")
+@router.get("/health")
 def health():
     return {"status": "ok"}
 
 
-@router.post("/api/analyze", response_model=schemas.AnalysisOut)
+@router.post("/analyze", response_model=schemas.AnalysisOut)
 def analyze(input: schemas.ProcessInput, db=Depends(get_db)):
     ai = AIService()
     try:
@@ -32,16 +32,20 @@ def analyze(input: schemas.ProcessInput, db=Depends(get_db)):
 
     try:
         # Delay importing DB model and storage helper until needed
-        from ..services.storage import save_analysis
+        from ..services import storage
 
-        obj = save_analysis(db, input.process_name, input.industry or "", input.process_description, result)
+        obj = storage.save_analysis(db, input.process_name, input.industry or "", input.process_description, result)
+        if obj is None:
+            raise RuntimeError("Failed to persist analysis")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
     return obj
 
 
-@router.get("/api/analyses", response_model=List[schemas.AnalysisOut])
+@router.get("/analyses", response_model=List[schemas.AnalysisOut])
 def list_analyses(db=Depends(get_db)):
     from ..models import models
 
@@ -49,7 +53,7 @@ def list_analyses(db=Depends(get_db)):
     return items
 
 
-@router.get("/api/analyses/{analysis_id}", response_model=schemas.AnalysisOut)
+@router.get("/analyses/{analysis_id}", response_model=schemas.AnalysisOut)
 def get_analysis(analysis_id: int, db=Depends(get_db)):
     from ..models import models
 
