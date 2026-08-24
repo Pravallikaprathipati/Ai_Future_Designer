@@ -1,4 +1,5 @@
 import importlib
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -20,10 +21,20 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="AI Future Process Designer", lifespan=lifespan)
 
-# Allow the frontend dev server and localhost to access the API
+# Allow local development and the deployed frontend to access the API
+allowed_origins = [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:3000",
+    "http://localhost:80",
+]
+frontend_url = os.getenv("FRONTEND_URL")
+if frontend_url:
+    allowed_origins.append(frontend_url.rstrip("/"))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://localhost:80"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

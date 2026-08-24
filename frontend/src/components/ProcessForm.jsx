@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+
 export default function ProcessForm(){
   const [processName, setProcessName] = useState('')
   const [industry, setIndustry] = useState('')
@@ -15,16 +17,23 @@ export default function ProcessForm(){
     setLoading(true)
     setResult(null)
     try{
-      const r = await fetch('/api/analyze', {
+      const r = await fetch(`${API_URL}/api/analyze`, {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({process_name: processName, industry, process_description: description})
       })
       if(!r.ok){
         const text = await r.text()
-        throw new Error(text || 'Request failed')
+        throw new Error(text || `Request failed (${r.status})`)
       }
-      const data = await r.json()
+      const text = await r.text()
+      if(!text) throw new Error('The analysis service returned an empty response')
+      let data
+      try{
+        data = JSON.parse(text)
+      }catch{
+        throw new Error('The analysis service returned an invalid response')
+      }
       setResult(data.ai_result || data)
     }catch(err){
       setError(err.message)

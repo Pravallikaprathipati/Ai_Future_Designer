@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react'
 
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+
 export default function History({ onSelect }){
   const [items, setItems] = useState([])
 
   useEffect(()=>{
-    fetch('/api/analyses').then(r=>r.json()).then(setItems).catch(()=>{})
+    fetch(`${API_URL}/api/analyses`).then(r=>{
+      if(!r.ok) throw new Error(`History request failed (${r.status})`)
+      return r.json()
+    }).then(setItems).catch(()=>{})
   },[])
 
   return (
