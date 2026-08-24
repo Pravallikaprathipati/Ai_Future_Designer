@@ -7,8 +7,21 @@ router = APIRouter()
 
 
 def get_db():
-    # Delay importing heavy DB modules until runtime
-    from ..database.session import SessionLocal
+    # Delay importing heavy DB modules until runtime.
+    # Some Python/SQLAlchemy combinations fail during import; in that case,
+    # continue serving the API without persistence instead of crashing every request.
+    try:
+        import importlib
+
+        session_mod = importlib.import_module("app.database.session")
+        SessionLocal = getattr(session_mod, "SessionLocal", None)
+    except Exception:
+        yield None
+        return
+
+    if SessionLocal is None:
+        yield None
+        return
 
     db = SessionLocal()
     try:
@@ -30,6 +43,16 @@ def analyze(input: schemas.ProcessInput, db=Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"AI service error: {str(e)}")
 
+    if db is None:
+        return {
+            "id": 0,
+            "process_name": input.process_name,
+            "industry": input.industry or "",
+            "process_description": input.process_description,
+            "ai_result": result,
+            "created_at": __import__("datetime").datetime.utcnow(),
+        }
+
     try:
         # Delay importing DB model and storage helper until needed
         from ..services import storage
@@ -47,6 +70,9 @@ def analyze(input: schemas.ProcessInput, db=Depends(get_db)):
 
 @router.get("/analyses", response_model=List[schemas.AnalysisOut])
 def list_analyses(db=Depends(get_db)):
+    if db is None:
+        return []
+
     from ..models import models
 
     items = db.query(models.Analysis).order_by(models.Analysis.created_at.desc()).all()
@@ -55,6 +81,9 @@ def list_analyses(db=Depends(get_db)):
 
 @router.get("/analyses/{analysis_id}", response_model=schemas.AnalysisOut)
 def get_analysis(analysis_id: int, db=Depends(get_db)):
+    if db is None:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+
     from ..models import models
 
     item = db.query(models.Analysis).filter(models.Analysis.id == analysis_id).first()

@@ -54,6 +54,11 @@ export default function AnalysisResult({ data }) {
           <ul className="list-disc ml-5 mt-2 text-sm text-gray-700">
             {repetitive_tasks.length ? repetitive_tasks.map((p, i) => <li key={i}>{p}</li>) : <li>None</li>}
           </ul>
+
+          <h3 className="font-semibold mt-3">Expected benefits</h3>
+          <ul className="list-disc ml-5 mt-2 text-sm text-gray-700">
+            {expected_benefits.length ? expected_benefits.map((benefit, i) => <li key={i}>{benefit}</li>) : <li>Not provided</li>}
+          </ul>
         </div>
 
         <div>

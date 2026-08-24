@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field
-from typing import List, Optional, Any
 from datetime import datetime
+from typing import Any, List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProcessInput(BaseModel):
@@ -31,12 +32,11 @@ class AIAnalysis(BaseModel):
 
 
 class AnalysisOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     process_name: str
     industry: Optional[str]
     process_description: str
     ai_result: Any
     created_at: datetime
-
-    class Config:
-        orm_mode = True

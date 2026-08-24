@@ -45,7 +45,7 @@ def test_analyze_and_history(monkeypatch):
     import types
     fake_mod = types.ModuleType("app.services.storage")
     fake_mod.save_analysis = fake_save_analysis
-    sys.modules["app.services.storage"] = fake_mod
+    monkeypatch.setitem(sys.modules, "app.services.storage", fake_mod)
 
     # Override get_db dependency to avoid importing SQLAlchemy during tests
     import app.api.routes as routes_module
@@ -63,3 +63,23 @@ def test_analyze_and_history(monkeypatch):
     assert data["process_name"] == "Test Process"
 
     # Note: history endpoint tested separately in environments with SQLAlchemy support.
+
+
+def test_db_dependency_falls_back_when_sqlalchemy_unavailable(monkeypatch):
+    import importlib
+
+    import app.api.routes as routes_module
+
+    real_import = importlib.import_module
+
+    def fake_import(name, package=None):
+        if name == "app.database.session":
+            raise AssertionError("simulated SQLAlchemy incompatibility")
+        return real_import(name, package)
+
+    monkeypatch.setattr(importlib, "import_module", fake_import)
+
+    db_gen = routes_module.get_db()
+    value = next(db_gen)
+    assert value is None
+
