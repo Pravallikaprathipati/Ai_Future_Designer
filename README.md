@@ -20,6 +20,8 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
+Important: for reliable DB initialization and SQLAlchemy compatibility use Python 3.11 or 3.12. If you run into SQLAlchemy import errors on newer Python versions, create a 3.11 venv and install requirements there.
+
 ## Run frontend
 
 ```bash
@@ -62,3 +64,4 @@ OPENAI_API_KEY=your_api_key_here
 ```
 
 Keep API keys secret and do not commit them to source control.
+\nPR trigger: 2026-08-15T17:16:32.1509989+05:30
